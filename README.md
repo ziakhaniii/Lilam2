@@ -6,7 +6,7 @@ the migration is a separate, deliberate deployment step.
 
 ## Prerequisites
 
-- Flutter stable (Dart 3.3 or later)
+- Flutter 3.38 stable (Dart 3.3 or later)
 - Android Studio / Android SDK for local APK builds
 - A Supabase project with database and Storage enabled
 - A Google Maps Android API key with Maps SDK for Android enabled

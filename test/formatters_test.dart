@@ -1,7 +1,8 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lilam_bazar/core/formatters.dart';
 import 'package:lilam_bazar/l10n/app_localizations.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 void main() {
   group('formatPrice', () {

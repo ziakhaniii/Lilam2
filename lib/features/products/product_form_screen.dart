@@ -233,15 +233,15 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                         initialValue: _category,
                         decoration:
                             InputDecoration(labelText: l10n.categories),
-                        items: const [
-                          for (final value in [
+                        items: [
+                          for (final value in const [
                             'Electronics',
                             'Home',
                             'Vehicles',
                             'Fashion',
                             'Other'
                           ])
-                            DropdownMenuItem(
+                            DropdownMenuItem<String>(
                                 value: value, child: Text(value)),
                         ],
                         onChanged: (value) =>

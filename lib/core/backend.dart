@@ -33,14 +33,11 @@ class ProductRepository {
     if (category != null && category.isNotEmpty) {
       query = query.eq('category', category);
     }
-    if (sort == 'price_low') {
-      query = query.order('price', ascending: true);
-    } else if (sort == 'price_high') {
-      query = query.order('price', ascending: false);
-    } else {
-      query = query.order('created_at', ascending: false);
-    }
-    final result = await query.limit(100);
+    final result = switch (sort) {
+      'price_low' => await query.order('price').limit(100),
+      'price_high' => await query.order('price', ascending: false).limit(100),
+      _ => await query.order('created_at', ascending: false).limit(100),
+    };
     final items = List<Map<String, dynamic>>.from(result);
     return items;
   }

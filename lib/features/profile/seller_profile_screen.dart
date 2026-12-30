@@ -21,7 +21,7 @@ class SellerProfileScreen extends StatefulWidget {
 class _SellerProfileScreenState extends State<SellerProfileScreen> {
   late Future<Map<String, dynamic>> _seller =
       const MarketplaceRepository().publicSellerProfile(widget.sellerId);
-  late Future<List<Map<String, dynamic>>> _listings =
+  late final Future<List<Map<String, dynamic>>> _listings =
       const ProductRepository().sellerListings(
         widget.sellerId,
         excludeId: widget.excludeProductId,

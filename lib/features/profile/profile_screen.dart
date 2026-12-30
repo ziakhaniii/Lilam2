@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../app.dart';
 import '../../core/backend.dart';
 import '../../l10n/app_localizations.dart';
 
