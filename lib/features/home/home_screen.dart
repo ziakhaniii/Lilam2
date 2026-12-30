@@ -90,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 100),
         children: [
-          _AdvertisementCarousel(),
+          const _AdvertisementCarousel(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: TextField(
@@ -115,7 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          Padding(
+          Container(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
             child: Row(
               children: [
