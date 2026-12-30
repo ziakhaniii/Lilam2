@@ -1,0 +1,101 @@
+# Lilam Bazar
+
+Android-first marketplace app built with Flutter and Supabase. The repository
+contains the Flutter application and an additive PostgreSQL migration; applying
+the migration is a separate, deliberate deployment step.
+
+## Prerequisites
+
+- Flutter stable (Dart 3.3 or later)
+- Android Studio / Android SDK for local APK builds
+- A Supabase project with database and Storage enabled
+- A Google Maps Android API key with Maps SDK for Android enabled
+
+## Configure Supabase
+
+The live Supabase project `vjxihbculclzquubgkve` was not inspectable or
+configurable from this session: no Supabase MCP tools were exposed. No live
+backend changes are claimed. Before applying anything, inspect the target
+project's existing tables, functions, policies and `product-images` bucket.
+The SQL is additive and does not drop tables or rows. Existing bucket
+configuration is retained.
+Then apply `supabase/migrations/202612300001_lilam_bazar_foundation.sql` using the
+Supabase CLI (`supabase db push`) or the SQL editor after reviewing it.
+Use a Supabase **publishable/anon** key only in the Flutter client. Never put
+a service-role key in the app, repository, CI build arguments or logs.
+Assign `admin`, `moderator` and `head_office` entries in
+`public.marketplace_roles` only through trusted administrative tooling. Do
+not expose direct client writes to that table.
+Configure Auth email confirmation and password policies in the Supabase
+dashboard. A profile row is created by a database trigger after signup.
+
+The migration creates profiles, marketplace roles and settings, products and
+publication events,
+conversations, messages, partners, partner cities, auction settings, auctions,
+and auction bids. It enables RLS across all of them. `product-images` is created
+as a public-read listing-image bucket when absent; uploads, updates and deletes
+are authenticated and restricted to the user's UUID folder. Do not store
+private or personal photos in this bucket.
+
+Publishing limit defaults to five published transitions per user per UTC day.
+Drafts do not count; unpublishing or deleting a product does not erase its
+publication event. An admin can change it with the guarded
+`lilam_bazar_set_daily_publish_limit(integer)` function. Only a user assigned the
+moderator role can set `verified_by_lilam`; the label means reviewed by an
+authorized moderator and does not guarantee authenticity. Product coordinates are listing-specific and
+are not part of the profile.
+
+Auctions are represented in the database only and are intentionally absent
+from ordinary-user navigation. The migration defines approved-partner,
+contract, city, stock-source, auction, commission and permission boundaries;
+an operational auction interface, bid-extension scheduler and partner approval
+workflow still need dedicated implementation before auctions can be enabled.
+Commission starts at 3%, with no listing-fee feature.
+
+## Configure and run Flutter
+
+```sh
+flutter pub get
+flutter run \
+  --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY
+```
+
+`SUPABASE_URL` and `SUPABASE_ANON_KEY` are compile-time values. Keep them out of
+source files; the anon key is public but must be protected by RLS. Never pass a
+privileged key. For CI, configure repository Actions secrets `SUPABASE_URL` and
+`SUPABASE_ANON_KEY` so the APK can connect to the project. `lib/l10n` contains English, Pashto and Dari ARB resources and
+Flutter's localization delegates set RTL direction for `ps` and `fa` locales.
+
+Put `MAPS_API_KEY=...` in `android/local.properties` for local Android builds,
+or set a GitHub Actions secret named `MAPS_API_KEY`. Restrict the key by Android
+package name/signing certificate and the Maps SDK for Android. It is injected
+through Gradle manifest placeholders rather than committed source. Map tiles
+and location selection require a correctly configured key.
+
+## Checks and APK
+
+```sh
+dart format .
+flutter analyze
+flutter test
+flutter build apk --release \
+  --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY
+```
+
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. A GitHub
+Actions workflow builds a debug APK on pushes and pull requests; the workflow
+artifact is available from the completed run.
+
+## Structure
+
+- `lib/core`: Supabase repositories, formatting and reusable async states
+- `lib/features`: authentication, browse, product details/forms, profiles and
+  messaging
+- `lib/l10n`: ARB localization sources
+- `supabase/migrations`: reproducible database and RLS changes
+- `android`: generated Android host project and Maps API key injection
+
+Payment functionality, wallets, cryptocurrency and blockchain are not
+implemented.
