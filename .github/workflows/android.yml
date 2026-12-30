@@ -34,6 +34,10 @@ jobs:
       - name: Build debug APK
         run: |
           SUPABASE_KEY="${SUPABASE_PUBLISHABLE_KEY:-$SUPABASE_ANON_KEY}"
+          if [ -z "$SUPABASE_KEY" ]; then
+            echo "::error::Set SUPABASE_PUBLISHABLE_KEY or SUPABASE_ANON_KEY in repository Actions secrets."
+            exit 1
+          fi
           flutter build apk --debug \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_KEY"
