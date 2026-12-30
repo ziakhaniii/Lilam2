@@ -46,12 +46,44 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                ListTile(
-                  leading: const CircleAvatar(
-                    child: Icon(Icons.person_outline),
+                Card(
+                  child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const CircleAvatar(
+                      child: Icon(Icons.person_outline),
+                    ),
+                    title: Text(seller.data!['full_name'] as String),
+                    subtitle: const Text('Lilam Bazar seller'),
                   ),
-                  title: Text(seller.data!['full_name'] as String),
-                  subtitle: const Text('Lilam Bazar seller'),
+                  if ((seller.data!['phone'] as String? ?? '').isNotEmpty)
+                    ListTile(
+                      leading: const Icon(Icons.phone_outlined),
+                      title: Text(seller.data!['phone'] as String),
+                      subtitle: const Text('Public seller contact'),
+                      trailing: FilledButton.tonalIcon(
+                        onPressed: () async {
+                          try {
+                            await const WorkerDirectoryRepository().call(
+                              seller.data!['phone'] as String,
+                            );
+                          } catch (error) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(error.toString())),
+                              );
+                            }
+                          }
+                        },
+                        icon: const Icon(Icons.call_outlined),
+                        label: const Text('Call'),
+                      ),
+                    ),
+                ],
+              ),
+                  ),
                 ),
                 const SizedBox(height: 18),
                 Text('Other listings',

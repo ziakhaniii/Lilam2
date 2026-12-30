@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app.dart';
 
@@ -25,13 +26,35 @@ class ProductRepository {
     String search = '',
     String? category,
     String sort = 'newest',
+    String? propertyType,
+    String? propertyTransaction,
   }) async {
     requireBackend();
     var query = supabase.from('products').select().eq('status', 'published');
     final term = search.trim();
-    if (term.isNotEmpty) query = query.ilike('title', '%$term%');
+    if (term.isNotEmpty) {
+      final safeTerm = term.replaceAll(RegExp(r'[,()]'), ' ');
+      final sellers = await supabase.rpc(
+        'lilam_bazar_search_sellers',
+        params: {'search_term': safeTerm},
+      );
+      final sellerIds = (sellers as List)
+          .map((row) => row['id'].toString())
+          .toList();
+      final sellerClause =
+          sellerIds.isEmpty ? '' : ',seller_id.in.(${sellerIds.join(',')})';
+      query = query.or(
+        'title.ilike.%$safeTerm%,description.ilike.%$safeTerm%$sellerClause',
+      );
+    }
     if (category != null && category.isNotEmpty) {
       query = query.eq('category', category);
+    }
+    if (propertyType != null) {
+      query = query.eq('property_type', propertyType);
+    }
+    if (propertyTransaction != null) {
+      query = query.eq('property_transaction', propertyTransaction);
     }
     final result = switch (sort) {
       'price_low' => await query.order('price').limit(100),
@@ -135,7 +158,7 @@ class MarketplaceRepository {
         .from('profiles')
         .update({
           'full_name': fullName.trim(),
-          'phone': phone.trim().isEmpty ? null : phone.trim(),
+          'phone': phone.trim().isEmpty ? null : normalizePhone(phone),
         })
         .eq('id', supabase.auth.currentUser!.id)
         .select('id')
@@ -154,13 +177,18 @@ class MarketplaceRepository {
   Future<Map<String, dynamic>> publicSellerProfile(String id) async {
     requireBackend();
     final rows = await supabase.rpc(
-      'lilam_bazar_public_seller_profile',
+      'lilam_bazar_public_seller_contact',
       params: {'requested_user_id': id},
     );
     if (rows is! List || rows.isEmpty) {
       throw StateError('Seller profile is not available.');
     }
     return Map<String, dynamic>.from(rows.first as Map);
+  }
+
+  Future<String?> sellerPhone(String id) async {
+    final seller = await publicSellerProfile(id);
+    return seller['phone'] as String?;
   }
 
   Future<String> startConversation({
@@ -221,5 +249,172 @@ class MarketplaceRepository {
       'sender_id': supabase.auth.currentUser!.id,
       'body': body.trim(),
     });
+  }
+}
+
+String normalizePhone(String value) {
+  final normalized = value.replaceAll(RegExp(r'[\s().-]'), '');
+  if (!RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(normalized)) {
+    throw const FormatException(
+      'Enter a phone number in international format, for example +93700123456.',
+    );
+  }
+  return normalized;
+}
+
+class IdeaRepository {
+  const IdeaRepository();
+
+  Future<bool> isStaff() async {
+    requireBackend();
+    return await supabase.rpc('lilam_bazar_is_staff') as bool;
+  }
+
+  Future<List<Map<String, dynamic>>> list() async {
+    requireBackend();
+    final rows = await supabase.rpc('lilam_bazar_idea_feed');
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  Future<List<Map<String, dynamic>>> comments(String ideaId) async {
+    requireBackend();
+    final rows = await supabase.rpc(
+      'lilam_bazar_idea_comments',
+      params: {'target_idea': ideaId},
+    );
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  Future<void> save(String body, {String? id}) async {
+    requireBackend();
+    final values = {'body': body.trim()};
+    if (id == null) {
+      await supabase.from('ideas').insert({
+        ...values,
+        'author_id': supabase.auth.currentUser!.id,
+      });
+    } else {
+      await supabase.from('ideas').update(values).eq('id', id);
+    }
+  }
+
+  Future<void> remove(String id) async {
+    requireBackend();
+    await supabase.from('ideas').delete().eq('id', id);
+  }
+
+  Future<void> moderate(String id, {required bool hidden}) async {
+    requireBackend();
+    await supabase.from('ideas').update({'is_hidden': hidden}).eq('id', id);
+  }
+
+  Future<void> comment(String ideaId, String body) async {
+    requireBackend();
+    await supabase.from('idea_comments').insert({
+      'idea_id': ideaId,
+      'author_id': supabase.auth.currentUser!.id,
+      'body': body.trim(),
+    });
+  }
+
+  Future<void> moderateComment(String id, {required bool hidden}) async {
+    requireBackend();
+    await supabase
+        .from('idea_comments')
+        .update({'is_hidden': hidden})
+        .eq('id', id);
+  }
+
+  Future<void> toggleLike(String ideaId, bool liked) async {
+    requireBackend();
+    final userId = supabase.auth.currentUser!.id;
+    if (liked) {
+      await supabase
+          .from('idea_likes')
+          .delete()
+          .eq('idea_id', ideaId)
+          .eq('user_id', userId);
+    } else {
+      await supabase
+          .from('idea_likes')
+          .insert({'idea_id': ideaId, 'user_id': userId});
+    }
+  }
+}
+
+class WorkerDirectoryRepository {
+  const WorkerDirectoryRepository();
+
+  Future<bool> isStaff() async {
+    requireBackend();
+    return await supabase.rpc('lilam_bazar_is_staff') as bool;
+  }
+
+  Future<List<Map<String, dynamic>>> list({
+    String search = '',
+    bool includeHidden = false,
+  }) async {
+    requireBackend();
+    var query = supabase.from('worker_directory').select(
+      'id, user_id, worker_name, occupation, location, phone, is_hidden',
+    );
+    if (!includeHidden) query = query.eq('is_hidden', false);
+    final term = search.trim();
+    if (term.isNotEmpty) {
+      final safeTerm = term.replaceAll(RegExp(r'[,()]'), ' ');
+      query = query.or(
+        'worker_name.ilike.%$safeTerm%,occupation.ilike.%$safeTerm%,location.ilike.%$safeTerm%',
+      );
+    }
+    final rows = await query.order('worker_name').limit(100);
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  Future<Map<String, dynamic>?> mine() async {
+    requireBackend();
+    return await supabase
+        .from('worker_directory')
+        .select()
+        .eq('user_id', supabase.auth.currentUser!.id)
+        .maybeSingle();
+  }
+
+  Future<void> save({
+    required String name,
+    required String occupation,
+    required String location,
+    required String phone,
+  }) async {
+    requireBackend();
+    await supabase.from('worker_directory').upsert({
+      'user_id': supabase.auth.currentUser!.id,
+      'worker_name': name.trim(),
+      'occupation': occupation.trim(),
+      'location': location.trim(),
+      'phone': normalizePhone(phone),
+    }, onConflict: 'user_id');
+  }
+
+  Future<void> remove() async {
+    requireBackend();
+    await supabase
+        .from('worker_directory')
+        .delete()
+        .eq('user_id', supabase.auth.currentUser!.id);
+  }
+
+  Future<void> moderate(String id, {required bool hidden}) async {
+    requireBackend();
+    await supabase
+        .from('worker_directory')
+        .update({'is_hidden': hidden})
+        .eq('id', id);
+  }
+
+  Future<void> call(String phone) async {
+    final uri = Uri(scheme: 'tel', path: phone);
+    if (!await launchUrl(uri)) {
+      throw StateError('Could not open the phone dialer.');
+    }
   }
 }

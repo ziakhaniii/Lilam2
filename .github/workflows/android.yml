@@ -38,6 +38,25 @@ jobs:
             echo "::error::Set SUPABASE_PUBLISHABLE_KEY or SUPABASE_ANON_KEY in repository Actions secrets."
             exit 1
           fi
+          if [[ "$SUPABASE_KEY" == sb_publishable_* ]]; then
+            :
+          elif [[ "$SUPABASE_KEY" == eyJ* ]]; then
+            if ! SUPABASE_KEY="$SUPABASE_KEY" python3 -c '
+          import base64, json, os, sys
+          token = os.environ["SUPABASE_KEY"].split(".")
+          try:
+              payload = json.loads(base64.urlsafe_b64decode(token[1] + "=" * (-len(token[1]) % 4)))
+          except (IndexError, ValueError, json.JSONDecodeError):
+              sys.exit(1)
+          sys.exit(0 if payload.get("role") == "anon" else 1)
+          '; then
+              echo "::error::The configured legacy key is not an anon key."
+              exit 1
+            fi
+          else
+            echo "::error::Use a Supabase publishable key or legacy anon JWT."
+            exit 1
+          fi
           flutter build apk --debug \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_KEY"

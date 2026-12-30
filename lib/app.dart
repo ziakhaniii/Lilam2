@@ -3,6 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/supabase_configuration.dart';
 import 'features/auth/auth_screen.dart';
+import 'features/community/dial_screen.dart';
+import 'features/community/ideas_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/messages/inbox_screen.dart';
 import 'features/messages/message_thread_screen.dart';
@@ -26,6 +28,8 @@ final appRouter = GoRouter(
   routes: [
     GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
     GoRoute(path: '/auth', builder: (_, __) => const AuthScreen()),
+    GoRoute(path: '/ideas', builder: (_, __) => const IdeasScreen()),
+    GoRoute(path: '/dial', builder: (_, __) => const DialScreen()),
     GoRoute(
       path: '/sell',
       builder: (_, state) => ProductFormScreen(

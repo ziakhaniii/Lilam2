@@ -29,10 +29,13 @@ not expose direct client writes to that table.
 Configure Auth email confirmation and password policies in the Supabase
 dashboard. A profile row is created by a database trigger after signup.
 
-The migration creates profiles, marketplace roles and settings, products and
-publication events,
-conversations, messages, partners, partner cities, auction settings, auctions,
-and auction bids. It enables RLS across all of them. `product-images` is created
+The first migration creates profiles, marketplace roles and settings, products
+and publication events, conversations, messages, partners, partner cities,
+auction settings, auctions and auction bids. The additive
+`202612300002_ideas_dial_real_estate.sql` migration adds real-estate attributes,
+public seller contact numbers, Ideas and comments/likes, and the Dial worker
+directory. Both migrations enable RLS and use ownership/moderator checks.
+`product-images` is created
 as a public-read listing-image bucket when absent; uploads, updates and deletes
 are authenticated and restricted to the user's UUID folder. Do not store
 private or personal photos in this bucket.
@@ -69,6 +72,9 @@ files and never pass a `service_role` or secret key. The login screen checks the
 project's PostgREST endpoint using the configured public key and shows whether
 the server actually responded; having non-empty defines alone is not reported
 as a successful connection.
+The diagnostic sends publishable keys only in `apikey` (they are not JWTs);
+legacy anon JWTs are also sent as a bearer token. A `401` is reported as an API
+key/authentication rejection, not as a successful connectivity check.
 
 For GitHub Actions, add repository **Actions secrets**:
 
@@ -87,6 +93,21 @@ flutter build apk --debug \
 
 `lib/l10n` contains English, Pashto and Dari ARB resources and Flutter's
 localization delegates set RTL direction for `ps` and `fa` locales.
+
+Email/password registration uses Supabase Auth and requires a phone number
+stored as normalized E.164 contact metadata in the public seller profile.
+Supabase Auth signup accepts either email or phone as the login identity, not
+both in one signup request. Phone/password login uses Supabase's native phone
+auth identity. After email signup, users can verify/link their phone from the
+profile screen; this requires an SMS provider and phone confirmation configured
+in Supabase Auth. The app does not simulate SMS verification or do a
+client-side phone-to-email lookup. Until the phone is linked and verified,
+email/password login remains available and phone/password login is not enabled.
+
+The public seller profile intentionally shows the seller's phone number. This
+is separate from listing-specific public map coordinates. Ideas and Dial
+require the follow-up SQL migration to be applied before their database-backed
+actions work.
 
 Put `MAPS_API_KEY=...` in `android/local.properties` for local Android builds,
 or set a GitHub Actions secret named `MAPS_API_KEY`. Restrict the key by Android

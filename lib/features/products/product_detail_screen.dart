@@ -100,6 +100,24 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 6),
                       Text(item['description'].toString()),
+                      if (item['category'] == 'Real Estate') ...[
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            Chip(
+                              label: Text(
+                                item['property_type'] as String? ?? 'Property',
+                              ),
+                            ),
+                            Chip(
+                              label: Text(
+                                item['property_transaction'] as String? ?? '',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 20),
                       FutureBuilder<Map<String, dynamic>>(
                         future: const MarketplaceRepository()
@@ -116,7 +134,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               child: Icon(Icons.person_outline),
                             ),
                             title: Text(seller.data!['full_name'] as String),
-                            subtitle: const Text('Seller'),
+                            subtitle: Text(
+                              (seller.data!['phone'] as String? ?? '').isNotEmpty
+                                  ? 'Seller · ${seller.data!['phone']}'
+                                  : 'Seller',
+                            ),
                             trailing: const Icon(Icons.chevron_right),
                             onTap: () => context.push(
                               '/seller/${item['seller_id']}?exclude=${item['id']}',

@@ -30,6 +30,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final List<String> _imageNames = [];
   final List<String> _existingPhotos = [];
   String _category = 'Other';
+  String _propertyType = 'Land';
+  String _propertyTransaction = 'For sale';
   String _condition = 'Used';
   String _currency = 'AFN';
   bool _busy = false;
@@ -58,6 +60,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _lng.text = item['longitude'].toString();
       _currency = item['currency'] as String;
       _category = item['category'] as String;
+      _propertyType = item['property_type'] as String? ?? 'Land';
+      _propertyTransaction = item['property_transaction'] as String? ?? 'For sale';
       _condition = item['condition'] as String;
       _existingPhotos.addAll((item['photos'] as List).cast<String>());
     } catch (error) {
@@ -133,6 +137,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         'location_name': _locationName.text.trim(),
         'currency': _currency,
         'category': _category,
+        'property_type':
+            _category == 'Real Estate' ? _propertyType : null,
+        'property_transaction':
+            _category == 'Real Estate' ? _propertyTransaction : null,
         'condition': _condition,
         'latitude': double.parse(_lat.text),
         'longitude': double.parse(_lng.text),
@@ -181,6 +189,56 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       : null,
                 ),
                 const SizedBox(height: 12),
+                if (_category == 'Real Estate') ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _propertyType,
+                          decoration:
+                              const InputDecoration(labelText: 'Property type'),
+                          items: const [
+                            DropdownMenuItem(value: 'Land', child: Text('Land')),
+                            DropdownMenuItem(
+                              value: 'Apartment',
+                              child: Text('Apartment'),
+                            ),
+                            DropdownMenuItem(value: 'House', child: Text('House')),
+                            DropdownMenuItem(
+                              value: 'Commercial property',
+                              child: Text('Commercial property'),
+                            ),
+                          ],
+                          onChanged: (value) => setState(
+                            () => _propertyType = value ?? 'Land',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _propertyTransaction,
+                          decoration:
+                              const InputDecoration(labelText: 'Offering'),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'For sale',
+                              child: Text('For sale'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'For rent',
+                              child: Text('For rent'),
+                            ),
+                          ],
+                          onChanged: (value) => setState(
+                            () => _propertyTransaction = value ?? 'For sale',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 TextFormField(
                   controller: _description,
                   minLines: 3,
@@ -239,7 +297,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                             'Home',
                             'Vehicles',
                             'Fashion',
-                            'Other'
+                            'Other',
+                            'Real Estate',
                           ])
                             DropdownMenuItem<String>(
                                 value: value, child: Text(value)),

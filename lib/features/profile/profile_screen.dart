@@ -58,6 +58,56 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _linkPhoneForLogin() async {
+    try {
+      final phone = normalizePhone(_phone.text);
+      await supabase.auth.updateUser(UserAttributes(phone: phone));
+      final tokenController = TextEditingController();
+      final token = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Verify phone number'),
+          content: TextField(
+            controller: tokenController,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'SMS verification code'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.pop(context, tokenController.text.trim()),
+              child: const Text('Verify'),
+            ),
+          ],
+        ),
+      );
+      tokenController.dispose();
+      if (token == null || token.isEmpty) return;
+      await supabase.auth.verifyOTP(
+        phone: phone,
+        token: token,
+        type: OtpType.phoneChange,
+      );
+      await const MarketplaceRepository().saveProfile(
+        fullName: _name.text,
+        phone: phone,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Phone verified. You can now sign in with phone and password.'),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    }
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -109,7 +159,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       TextFormField(
                         controller: _phone,
                         keyboardType: TextInputType.phone,
-                        decoration: InputDecoration(labelText: l10n.phone),
+                        decoration: InputDecoration(
+                          labelText: '${l10n.phone} (+country code)',
+                          hintText: '+93700123456',
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return null;
+                          }
+                          try {
+                            normalizePhone(value);
+                            return null;
+                          } on FormatException catch (error) {
+                            return error.message;
+                          }
+                        },
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 6),
+                        child: Text(
+                          'Your phone number is shown publicly on your seller profile.',
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: _saving ? null : _linkPhoneForLogin,
+                        icon: const Icon(Icons.verified_user_outlined),
+                        label: const Text('Verify phone for phone login'),
+                      ),
+                      const Text(
+                        'This sends an SMS through Supabase Auth. If SMS is not configured, email login remains available and phone login cannot be enabled.',
                       ),
                       const SizedBox(height: 18),
                       FilledButton(
