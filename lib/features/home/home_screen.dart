@@ -405,7 +405,7 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _AdvertisementCarousel extends StatelessWidget {
-  _AdvertisementCarousel({super.key});
+  const _AdvertisementCarousel();
 
   final List<({String? image, String title, String subtitle})> _ads = const [
     (

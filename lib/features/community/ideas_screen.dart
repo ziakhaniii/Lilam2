@@ -309,7 +309,7 @@ class _IdeasScreenState extends State<IdeasScreen> {
                                         child: Text('Delete'),
                                       ),
                                     if (_isStaff)
-                                      const PopupMenuItem(
+                                      PopupMenuItem(
                                         value: 'moderate',
                                         child: Text(
                                           idea['is_hidden'] == true

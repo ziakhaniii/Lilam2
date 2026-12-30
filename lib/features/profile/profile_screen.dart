@@ -62,6 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final phone = normalizePhone(_phone.text);
       await supabase.auth.updateUser(UserAttributes(phone: phone));
+      if (!mounted) return;
       final tokenController = TextEditingController();
       final token = await showDialog<String>(
         context: context,
