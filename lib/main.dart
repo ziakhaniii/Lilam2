@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
+import 'core/localization.dart';
 import 'l10n/app_localizations.dart';
 
 Future<void> main() async {
@@ -42,6 +43,7 @@ class LilamBazarApp extends StatelessWidget {
         localizationsDelegates: const [
           AppLocalizations.delegate,
           ...GlobalMaterialLocalizations.delegates,
+          BazarCupertinoFallbackDelegate(),
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: appRouter,
