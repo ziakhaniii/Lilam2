@@ -46,7 +46,11 @@ Future<SupabaseConnectionResult> checkSupabaseConnection() async {
     final request = await httpClient
         .getUrl(Uri.parse('$baseUrl/rest/v1/'))
         .timeout(const Duration(seconds: 10));
-    request.headers.set('apikey', SupabaseConfiguration.publishableKey);
+    request.headers
+      ..set('apikey', SupabaseConfiguration.publishableKey)
+      ..set(HttpHeaders.authorizationHeader,
+          'Bearer ${SupabaseConfiguration.publishableKey}')
+      ..set(HttpHeaders.acceptHeader, 'application/openapi+json');
     final response =
         await request.close().timeout(const Duration(seconds: 10));
     await response.drain<void>();
