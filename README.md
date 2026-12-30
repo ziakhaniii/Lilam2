@@ -57,15 +57,36 @@ Commission starts at 3%, with no listing-fee feature.
 ```sh
 flutter pub get
 flutter run \
-  --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_PUBLISHABLE_OR_ANON_KEY
 ```
 
-`SUPABASE_URL` and `SUPABASE_ANON_KEY` are compile-time values. Keep them out of
-source files; the anon key is public but must be protected by RLS. Never pass a
-privileged key. For CI, configure repository Actions secrets `SUPABASE_URL` and
-`SUPABASE_ANON_KEY` so the APK can connect to the project. `lib/l10n` contains English, Pashto and Dari ARB resources and
-Flutter's localization delegates set RTL direction for `ps` and `fa` locales.
+The project URL defaults to `https://vjxihbculclzquubgkve.supabase.co`; override
+it with `--dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co` for another
+project. Use either `SUPABASE_PUBLISHABLE_KEY` or the legacy
+`SUPABASE_ANON_KEY` define. These are public client credentials and are safe to
+embed in an app when RLS is correctly configured, but keep them out of source
+files and never pass a `service_role` or secret key. The login screen checks the
+project's PostgREST endpoint using the configured public key and shows whether
+the server actually responded; having non-empty defines alone is not reported
+as a successful connection.
+
+For GitHub Actions, add repository **Actions secrets**:
+
+- `SUPABASE_PUBLISHABLE_KEY`: your project's publishable key (recommended), or
+  `SUPABASE_ANON_KEY`: the legacy anon key. Configure one, not both.
+- `SUPABASE_URL`: optional; defaults to the project URL above.
+
+The workflow builds using the publishable key secret first, then the legacy anon
+secret. For local builds, provide the key only to the Flutter command:
+
+```sh
+flutter build apk --debug \
+  --dart-define=SUPABASE_URL=https://vjxihbculclzquubgkve.supabase.co \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_PUBLISHABLE_KEY
+```
+
+`lib/l10n` contains English, Pashto and Dari ARB resources and Flutter's
+localization delegates set RTL direction for `ps` and `fa` locales.
 
 Put `MAPS_API_KEY=...` in `android/local.properties` for local Android builds,
 or set a GitHub Actions secret named `MAPS_API_KEY`. Restrict the key by Android
@@ -80,8 +101,8 @@ dart format .
 flutter analyze
 flutter test
 flutter build apk --release \
-  --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY
+  --dart-define=SUPABASE_URL=https://vjxihbculclzquubgkve.supabase.co \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_PUBLISHABLE_KEY
 ```
 
 The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. A GitHub

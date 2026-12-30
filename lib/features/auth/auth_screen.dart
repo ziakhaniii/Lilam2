@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app.dart';
 import '../../core/backend.dart';
+import '../../core/supabase_configuration.dart';
 import '../../l10n/app_localizations.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -20,6 +21,13 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _register = false;
   bool _busy = false;
   String? _error;
+  late Future<SupabaseConnectionResult> _connectionCheck;
+
+  @override
+  void initState() {
+    super.initState();
+    _connectionCheck = checkSupabaseConnection();
+  }
 
   @override
   void dispose() {
@@ -75,16 +83,46 @@ class _AuthScreenState extends State<AuthScreen> {
             padding: const EdgeInsets.all(24),
             shrinkWrap: true,
             children: [
-              if (!isSupabaseConfigured)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text(
-                      'Backend configuration is missing. Build with '
-                      'SUPABASE_URL and SUPABASE_ANON_KEY.',
+              FutureBuilder<SupabaseConnectionResult>(
+                future: _connectionCheck,
+                builder: (context, snapshot) {
+                  final result = snapshot.data;
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            snapshot.connectionState ==
+                                    ConnectionState.waiting
+                                ? 'Checking Supabase connection…'
+                                : result?.message ??
+                                    'Could not check the Supabase connection.',
+                            style: TextStyle(
+                              color: result?.isConnected == true
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                          if (snapshot.connectionState !=
+                              ConnectionState.waiting)
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: TextButton(
+                                onPressed: () => setState(
+                                  () => _connectionCheck =
+                                      checkSupabaseConnection(),
+                                ),
+                                child: const Text('Check again'),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
+                },
+              ),
               Form(
                 key: _form,
                 child: Column(

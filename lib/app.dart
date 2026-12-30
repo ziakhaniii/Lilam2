@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/supabase_configuration.dart';
 import 'features/auth/auth_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/messages/inbox_screen.dart';
@@ -54,6 +55,5 @@ final appRouter = GoRouter(
 );
 
 bool get isSupabaseConfigured {
-  return const String.fromEnvironment('SUPABASE_URL').isNotEmpty &&
-      const String.fromEnvironment('SUPABASE_ANON_KEY').isNotEmpty;
+  return SupabaseConfiguration.isConfigured;
 }

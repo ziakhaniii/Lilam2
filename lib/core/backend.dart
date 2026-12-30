@@ -10,8 +10,8 @@ class BackendNotConfigured implements Exception {
   const BackendNotConfigured();
 
   @override
-  String toString() =>
-      'Supabase is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY.';
+  String toString() => 'Supabase is not configured. Set '
+      'SUPABASE_PUBLISHABLE_KEY or SUPABASE_ANON_KEY.';
 }
 
 void requireBackend() {
